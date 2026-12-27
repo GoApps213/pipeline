@@ -9,8 +9,8 @@ This repo holds the shared parts. Each app repo calls them, and supplies what on
 | File | What it does |
 | --- | --- |
 | `.github/workflows/agent.yml` | Decides which labels and comments start the agent, then calls `agent.yml` here. Its `workflow_dispatch` trigger, with the pull request's number, is how housekeeping starts a run to resolve conflicts |
-| `.github/workflows/housekeeping.yml` | Calls `housekeeping.yml` here daily and when issues or pull requests close. After a merge, it checks the other open pull requests for conflicts with `main` (`scripts/conflicts.sh`): an agent pull request gets an agent run that merges `main` and resolves them; any other gets a comment. Daily, it marks released any ticket still "building" whose merge is already on TestFlight (`scripts/released.sh`) |
-| `.github/workflows/release.yml` | Calls `release.yml` here on pushes to `main` and on demand. A newer push cancels a build under way; the build that replaces it covers its merges, and marks their tickets released through `scripts/released.sh` |
+| `.github/workflows/housekeeping.yml` | Calls `housekeeping.yml` here daily and when issues or pull requests close. After a merge, it checks the other open pull requests for conflicts with `main` (`scripts/conflicts.sh`): an agent pull request gets an agent run that merges `main` and resolves them; any other gets a comment. Daily, it marks released any ticket still "building" or "merged" whose merge is already on TestFlight (`scripts/released.sh`) |
+| `.github/workflows/release.yml` | Calls `release.yml` here on pushes to `main` and on demand. A newer push cancels a build under way; the build that replaces it covers its merges, and marks their tickets released through `scripts/released.sh`. A merge whose message has `[skip testflight]` makes no build (below) |
 | `.agent/project.json` | What to build and what to protect; see below |
 | `scripts/verify.sh` | Builds and runs the tests. Given test names, runs only those and refuses anything else. `templates/verify.sh` does this from `project.json`; an app that needs more, such as GoTask's Firebase emulators, writes its own |
 | `CLAUDE.md` | The agent's instructions for this app, including its test targets and example test names |
@@ -36,8 +36,16 @@ The caller workflows are in `templates/workflows/`, and a `project.json` to star
 
 Both are set on each repo, not on the organization: on GitHub Free, organization variables and secrets don't reach private repos' workflows, although the API lists them for those repos.
 - **`release` environment, limited to `main`:** `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION`, and `TICKETKIT_GITHUB_TOKEN` for an app that files requests.
-- **Labels:** the pipeline's labels (`ai-request`, `ai-approved`, `ai-skip-review`, `ai-skip-ui-tests`, `ai-plan`, the `ai-model:*` labels and the `ai:*` states).
+- **Labels:** the pipeline's labels (`ai-request`, `ai-approved`, `ai-skip-review`, `ai-skip-ui-tests`, `ai-skip-build`, `ai-plan`, the `ai-model:*` labels and the `ai:*` states).
 - **Merges:** squash only, with the PR title and body as the message.
+
+## Merging without a build
+
+A request labelled `ai-skip-build` gets the line `[skip testflight]` in its pull request. The squash merge keeps it in the commit message, and the project's `release.yml` then skips its job. The ticket is `ai:merged` until a later build includes it. That is the next merge without the line, or the Release workflow started by hand from the Actions tab.
+
+- The line decides, not the label. Take it out of the pull request before merging to get a build, or add it to any other pull request to skip one. Any message that contains the text skips its build, so don't quote it in a pull request that should build.
+- Skipped runs end as "skipped", so they don't count as the last successful build that `scripts/build-contents.sh` starts from, and they don't cancel a build under way.
+- `main` isn't compiled after a skipped merge. A problem that only shows in the merged code or a release build comes up in the next build.
 
 ## Adding a project
 

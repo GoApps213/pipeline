@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Marks released any ticket still "building" whose merge is in a build already on
-# TestFlight. A build normally releases the tickets build-contents.sh finds, but one
-# superseded by a newer push can leave its tickets behind; this catches them.
+# Marks released any ticket still "building", or "merged" without a build of its own, whose
+# merge is in a build already on TestFlight. A build normally releases the tickets
+# build-contents.sh finds, but one superseded by a newer push can leave its tickets behind;
+# this catches them.
 # Usage: released.sh [<build sha>]
 #   With a sha: the build at that commit just succeeded (the release job passes its own,
 #   with BUILD_NUMBER set). Without: the last successful Release run's commit, skipped
@@ -25,7 +26,10 @@ echo "Last build: $BUILD_SHA"
 if [ -n "${BUILD_NUMBER:-}" ]; then MSG="On TestFlight (build $BUILD_NUMBER)"
 else MSG="On TestFlight; included in a later build"; fi
 
-gh issue list -R "$REPO" --label ai:building --state all --limit 100 --json number --jq '.[].number' \
+# One list per label: gh takes several labels to mean issues that have them all
+for state in building merged; do
+  gh issue list -R "$REPO" --label "ai:$state" --state all --limit 100 --json number --jq '.[].number'
+done \
 | while read -r n; do
     merge=$(gh pr list -R "$REPO" --state merged --head "ai/issue-$n" --limit 1 \
       --json mergeCommit --jq '.[0].mergeCommit.oid // ""')

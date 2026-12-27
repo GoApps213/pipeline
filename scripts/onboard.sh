@@ -33,6 +33,7 @@ ai-request|BFD4F2|A request for the pipeline's agent
 ai-approved|C2E0C6|Starts the agent on a request filed by someone else
 ai-skip-review|FEF2C0|The agent's pull request skips the AI review
 ai-skip-ui-tests|FEF2C0|The agent adds no UI tests and verifies with the unit tests only
+ai-skip-build|FEF2C0|Merging the request makes no TestFlight build; the next build includes it
 ai-archived|ededed|Archived in GoBuild; the pipeline ignores it
 ai-mockup|0E8A16|Not used yet
 ai-plan|D4C5F9|The project's plan, talked over with the agent in GoBuild's Plan screen
@@ -40,6 +41,7 @@ ai:queued|5319E7|Pipeline: waiting for the runner
 ai:running|BFD4F2|Pipeline: the agent is working on it
 ai:needs-input|0052CC|Pipeline: the agent has a question
 ai:in-review|FBCA04|Pipeline: the pull request is ready for review
+ai:merged|FBCA04|Pipeline: merged without a build; the next TestFlight build includes it
 ai:building|D93F0B|Pipeline: merged, and building for TestFlight
 ai:released|0052CC|Pipeline: on TestFlight
 ai:failed|1D76DB|Pipeline: the run stopped with an error

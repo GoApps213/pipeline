@@ -31,7 +31,8 @@ count=$(wc -w <<<"$COMMITS" | tr -d ' ')
 if [ "$count" -eq 0 ]; then
   NOTES="Rebuild; no changes since the last build."
 elif [ "$count" -eq 1 ]; then
-  NOTES=$(git log -1 --format=%B "$COMMITS")   # the PR title and the agent's summary
+  # the PR title and the agent's summary, without the line that kept the merge from building
+  NOTES=$(git log -1 --format=%B "$COMMITS" | sed '/^\[skip testflight\][[:space:]]*$/d')
 else
   NOTES=$(for c in $COMMITS; do git log -1 --format='- %s' "$c"; done)
 fi

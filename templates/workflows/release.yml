@@ -17,12 +17,16 @@ on:
 
 # One build at a time, and a newer push replaces a build that is waiting or running.
 # The build that survives covers everything merged since the last successful one.
+# A merge whose message has "[skip testflight]" makes no build: its run is in a group of its
+# own, so it doesn't cancel a build under way, and its only job is skipped. The run then ends
+# as "skipped", not "success", so the next build still covers the merge.
 concurrency:
-  group: release
+  group: ${{ contains(github.event.head_commit.message, '[skip testflight]') && format('release-skipped-{0}', github.run_id) || 'release' }}
   cancel-in-progress: true
 
 jobs:
   testflight:
+    if: ${{ !contains(github.event.head_commit.message, '[skip testflight]') }}
     permissions:
       contents: read
       actions: read
