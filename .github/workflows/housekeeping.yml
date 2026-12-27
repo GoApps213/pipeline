@@ -43,7 +43,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   merged:
-    # show the ticket as waiting for its build, even while the Mac's runner is stopped
+    # show the ticket as waiting for its build, even while the Mac's runner is stopped, or as
+    # merged without one when the pull request says "[skip testflight]"
     if: >-
       github.event_name == 'pull_request' && github.event.pull_request.merged &&
       startsWith(github.event.pull_request.head.ref, 'ai/issue-')
@@ -56,6 +57,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           N="${HEAD_REF#ai/issue-}"
           # the release job may already have started; don't put this line after its own
@@ -63,7 +65,12 @@ jobs:
                | grep -qxE 'ai:(building|released|failed)'; then
             echo "Ticket #$N is already past this point."; exit 0
           fi
-          "$RUNNER_TEMP/p/scripts/status.sh" "$N" building "Merged; waiting for the build to start"
+          case "$PR_BODY" in
+            *"[skip testflight]"*)
+              "$RUNNER_TEMP/p/scripts/status.sh" "$N" merged "Merged; goes out with the next TestFlight build" ;;
+            *)
+              "$RUNNER_TEMP/p/scripts/status.sh" "$N" building "Merged; waiting for the build to start" ;;
+          esac
 
   conflicts:
     # a merge can leave other open pull requests conflicting with main: start an agent run

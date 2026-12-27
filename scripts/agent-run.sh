@@ -375,6 +375,9 @@ main() {
 
   {
     if [ -s "$RUN/summary.md" ]; then cat "$RUN/summary.md"; else echo "The agent did not write a summary."; fi
+    # The squash merge keeps this line in its message, where the project's release.yml looks
+    # for it. Taking it out of the pull request before merging makes the build happen.
+    case ",$ticket_labels," in *,ai-skip-build,*) echo; echo "[skip testflight]" ;; esac
     echo; echo "Closes #$N"
   } > "$RUN/pr-body.md"
   if gh pr view "$BRANCH" --json url >/dev/null 2>&1; then

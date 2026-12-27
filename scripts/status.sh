@@ -2,8 +2,9 @@
 # The only thing that changes a ticket's state: swaps the ai:* label and appends a
 # line to the status comment, keeping a JSON copy hidden in the comment for the app.
 # Usage: status.sh <issue> <state> <message>
-# States: queued running needs-input in-review building released failed cancelled, and idle
-#         for a plan issue between runs (scripts/plan-run.sh)
+# States: queued running needs-input in-review merged building released failed cancelled, and
+#         idle for a plan issue between runs (scripts/plan-run.sh). "merged" is a merge that
+#         makes no build of its own and waits for the next one.
 # Optional env: SESSION_ID, PR_URL, BUILD_NUMBER are saved into the status data.
 #               HANDLED: on a plan issue, the newest comment the run has dealt with.
 #               USAGE_FILE: token counts from the adapter, one JSON object per line. They
